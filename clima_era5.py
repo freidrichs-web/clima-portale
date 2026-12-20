@@ -36,7 +36,7 @@ import eccodes
 
 PUNTI_URL = os.environ.get(
     "PUNTI_URL",
-    "https://raw.githubusercontent.com/addisfederico-web/meteo-portale/main/dati/punti_comuni.csv",
+    "https://raw.githubusercontent.com/freidrichs-web/meteo-portale/main/dati/punti_comuni.csv",
 )
 CDS_URL = "https://cds.climate.copernicus.eu/api"
 AREA = [47.2, 6.5, 35.4, 18.6]  # N, O, S, E: tutta l'Italia
