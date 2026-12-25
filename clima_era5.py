@@ -30,6 +30,7 @@ from datetime import datetime, timezone
 
 import numpy as np
 import requests
+import time
 from scipy.spatial import cKDTree
 
 import eccodes
@@ -278,14 +279,28 @@ def r1(x):
     return "" if x is None or np.isnan(x) else round(float(x), 1)
 
 
+def scarica_punti() -> str:
+    """Elenco dei comuni dalla repo meteo. raw.githubusercontent.com a volte risponde 503 ("Backend.max_conn
+    reached") o chiude la connessione: si riprova fino a 5 volte, con attese crescenti."""
+    for n in range(5):
+        try:
+            r = requests.get(PUNTI_URL, timeout=120)
+            if r.status_code < 500:
+                r.raise_for_status()
+                r.encoding = "utf-8"
+                return r.text
+            print(f"  elenco dei comuni: risposta {r.status_code}, nuovo tentativo")
+        except (requests.ConnectionError, requests.Timeout) as e:
+            print(f"  elenco dei comuni: {type(e).__name__}, nuovo tentativo")
+        time.sleep(30 * (n + 1))
+    raise RuntimeError("elenco dei comuni non scaricato dopo 5 tentativi")
+
+
 def main():
     anni = periodo()
     os.makedirs(SCARICATI, exist_ok=True)
 
-    with requests.get(PUNTI_URL, timeout=120) as r:
-        r.raise_for_status()
-        r.encoding = "utf-8"
-        punti = list(csv.DictReader(io.StringIO(r.text)))
+    punti = list(csv.DictReader(io.StringIO(scarica_punti())))
     for p in punti:
         p["lat"], p["lon"] = float(p["lat"]), float(p["lon"])
         p["alt"] = float(p["altitudine"]) if p["altitudine"] else np.nan
